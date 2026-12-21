@@ -1,41 +1,12 @@
-# Astro build output
 dist/
-dist-fixtures/
-studio/online/assets.generated.mjs
-.studio-build/
-.studio/
 .astro/
-
-# Node
 node_modules/
 npm-debug.log*
-
-# OS files
 .DS_Store
-Thumbs.db
-
-# Editor
-.idea/
-.vscode/
-*.swp
-
-# Cloudflare / wrangler
 .wrangler/
-
-# Local tooling
-.mcp_data/
-themes/
-
-# Playwright
-tests/screenshots/
 test-results/
 playwright-report/
-blob-report/
-
-# Environment
 .env
 .env.*
-!.env.example
 .dev.vars
 .dev.vars.*
-!.dev.vars.example
