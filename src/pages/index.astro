@@ -1,11 +1,148 @@
 ---
-import ReadingShell from '@/components/shell/ReadingShell.astro';
-import { copy } from '@/lib/i18n';
+import '@fontsource-variable/inter';
+import '@/styles/global.css';
+import { profile, site } from '@/data/profile';
+
+const year = new Date().getFullYear();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  alternateName: profile.chineseName,
+  url: site.url,
+  email: profile.email,
+  description: profile.bio,
+  sameAs: profile.links.map((link) => link.url),
+};
 ---
 
-<ReadingShell
-  kind="index"
-  indexList="articles"
-  title={copy.en.articlesTitle}
-  description={copy.en.articlesDesc}
-/>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.title}</title>
+    <meta name="description" content={site.description} />
+    <link rel="canonical" href={site.url} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta id="theme-color" name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={site.title} />
+    <meta property="og:description" content={site.description} />
+    <meta property="og:url" content={site.url} />
+    <meta property="og:image" content={`${site.url}/og-default.svg`} />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      // Theme before first paint: saved choice, else the system setting.
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('theme'); } catch (e) {}
+        var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.getElementById('theme-color').setAttribute('content', dark ? '#191919' : '#ffffff');
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="card">
+      <main class="card-main">
+        <h1 class="card-name reveal" style="--i: 0">
+          {profile.name}
+          <span class="card-cn" lang="zh-CN">{profile.chineseName}</span>
+        </h1>
+
+        <p class="reveal mt-3 text-lg text-ink-400" style="--i: 1">
+          <span class="roles" data-roles aria-label={profile.roles.join(', ')}>
+            {profile.roles.map((role, i) => (
+              <span class={i === 0 ? 'is-active' : undefined} aria-hidden="true">{role}<span class="caret"></span></span>
+            ))}
+          </span>
+        </p>
+
+        <p class="reveal mt-8 max-w-md text-[1.0625rem] leading-relaxed text-ink-300" style="--i: 2">
+          {profile.bio}
+        </p>
+
+        <ul class="reveal mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 text-[0.95rem]" style="--i: 3">
+          <li class="flex items-center gap-2">
+            <a class="ink-link" href={`mailto:${profile.email}`}>{profile.email}</a>
+            <button
+              type="button"
+              class="quiet-button text-xs"
+              data-copy={profile.email}
+              aria-label="Copy email address"
+            >
+              Copy
+            </button>
+          </li>
+          {profile.links.map((link) => (
+            <li>
+              <a class="ink-link" href={link.url} rel="me noopener" target="_blank">
+                {link.label}<span class="arrow ml-0.5 text-ink-500" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </main>
+
+      <footer class="reveal flex items-center justify-between text-xs text-ink-500" style="--i: 5">
+        <span>© {year} {profile.name}</span>
+        <button type="button" class="quiet-button p-1" data-theme-toggle aria-label="Switch light or dark theme">
+          <svg class="theme-icon--moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg class="theme-icon--sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+        </button>
+      </footer>
+    </div>
+
+    <script>
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Role line: swap every few seconds; stays on the first role when motion is reduced.
+      const roles = document.querySelector<HTMLElement>('[data-roles]');
+      const items = roles ? Array.from(roles.children) as HTMLElement[] : [];
+      if (!reduced && items.length > 1) {
+        let current = 0;
+        setInterval(() => {
+          const next = (current + 1) % items.length;
+          items[current].classList.replace('is-active', 'is-leaving');
+          items[next].classList.remove('is-leaving');
+          items[next].classList.add('is-active');
+          const left = items[current];
+          setTimeout(() => left.classList.remove('is-leaving'), 650);
+          current = next;
+        }, 2800);
+      }
+
+      // Copy email.
+      document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? '');
+            button.textContent = 'Copied';
+          } catch {
+            button.textContent = 'Press ⌘C';
+          }
+          setTimeout(() => (button.textContent = 'Copy'), 1600);
+        });
+      });
+
+      // Theme toggle, remembered on this device.
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        document.getElementById('theme-color')?.setAttribute('content', next === 'dark' ? '#191919' : '#ffffff');
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>
